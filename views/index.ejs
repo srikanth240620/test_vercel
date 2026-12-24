@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Sender &mdash; MVC App</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div>
+        <h1>Email Sender</h1>
+        <p class="subtitle">Send an email, save it to MongoDB, and resend recent emails in one click.</p>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-value">
+          <%= emails.length %>
+        </span>
+        <span class="stat-label">Saved Emails</span>
+      </div>
+    </header>
+
+    <% if (message) { %>
+      <div class="alert <%= status === 'error' ? 'alert-error' : 'alert-success' %>" role="alert">
+        <span>
+          <%= message %>
+        </span>
+        <button type="button" class="alert-close" aria-label="Dismiss">&times;</button>
+      </div>
+      <% } %>
+
+        <!-- Send Email Form -->
+        <section class="card">
+          <h2 class="card-title">Send New Email</h2>
+          <form action="/send" method="POST" class="send-form" data-loading-form>
+            <div class="form-row">
+              <div class="form-group flex-2">
+                <label for="email">Recipient Email ID <span class="required">*</span></label>
+                <input type="email" id="email" name="email" placeholder="name@example.com"
+                  value="<%= formData.email || '' %>" required autocomplete="email" />
+              </div>
+              <div class="form-group form-submit">
+                <button type="submit" class="btn btn-primary" data-loading-text="Sending...">
+                  Send Email
+                </button>
+              </div>
+            </div>
+
+            <div class="attachment-info">
+              <span class="attachment-badge">Attachment:</span>
+              <a href="/<%= defaults.attachment %>" target="_blank" rel="noopener noreferrer" class="attachment-link">
+                &#128206; <%= defaults.attachment %>
+              </a>
+            </div>
+
+            <details class="optional-fields" <%=(formData.subject || formData.message) ? 'open' : '' %>>
+              <summary>Preview / Edit Subject &amp; Message (defaults auto-applied)</summary>
+              <div class="optional-grid">
+                <div class="form-group">
+                  <label for="subject">Subject</label>
+                </div>
+                <div class="form-group">
+                  <label for="message">Message</label>
+                  rows="10"
+                  ><%= formData.message || defaults.message %></textarea>
+                </div>
+              </div>
+            </details>
+          </form>
+
+          <% if (recentEmails.length> 0) { %>
+            <div class="recent-bar">
+              <span class="recent-label">Recent:</span>
+              <div class="recent-chips">
+                <% recentEmails.forEach((item)=> { %>
+                  <div class="recent-chip">
+                    <button type="button" class="chip-fill" data-fill-email="<%= item.email %>"
+                      title="Fill email input">
+                      <%= item.email %>
+                    </button>
+                    <form action="/emails/<%= item._id %>/resend" method="POST" class="inline-form" data-loading-form>
+                      <button type="submit" class="chip-resend" title="Send again to <%= item.email %>"
+                        data-loading-text="...">
+                        &#8635; Resend
+                      </button>
+                    </form>
+                  </div>
+                  <% }); %>
+              </div>
+            </div>
+            <% } %>
+        </section>
+
+        <!-- Sent Email History -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Sent Email History</h2>
+            <% if (emails.length> 0) { %>
+              <input type="search" id="searchInput" class="search-input" placeholder="Filter by email..."
+                aria-label="Filter sent emails" />
+              <% } %>
+          </div>
+
+          <% if (emails.length===0) { %>
+            <div class="empty-state">
+              <p>No emails sent yet. Enter an email ID above to send your first email.</p>
+            </div>
+            <% } else { %>
+              <div class="table-wrapper">
+                <table class="email-table" id="emailTable">
+                  <thead>
+                    <tr>
+                      <th>Email ID</th>
+                      <th>Subject</th>
+                      <th>Status</th>
+                      <th>Sent Count</th>
+                      <th>Last Sent</th>
+                      <th class="actions-col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% emails.forEach((item)=> { %>
+                      <tr data-email="<%= item.email.toLowerCase() %>">
+                        <td class="email-cell">
+                          <strong>
+                            <%= item.email %>
+                          </strong>
+                          <% if (item.status==='failed' && item.errorMessage) { %>
+                            <div class="error-detail" title="<%= item.errorMessage %>">
+                              <%= item.errorMessage %>
+                            </div>
+                            <% } %>
+                        </td>
+                        <td class="subject-cell">
+                          <%= item.subject %>
+                        </td>
+                        <td>
+                          <span class="badge <%= item.status === 'sent' ? 'badge-success' : 'badge-error' %>">
+                            <%= item.status==='sent' ? 'Sent' : 'Failed' %>
+                          </span>
+                        </td>
+                        <td class="count-cell">
+                          <%= item.sentCount %>
+                        </td>
+                        <td class="date-cell">
+                          <%= new Date(item.lastSentAt || item.createdAt).toLocaleString() %>
+                        </td>
+                        <td class="actions-cell">
+                          <form action="/emails/<%= item._id %>/resend" method="POST" class="inline-form"
+                            data-loading-form>
+                            <button type="submit" class="btn btn-secondary btn-sm" data-loading-text="Sending...">
+                              &#8635; Resend
+                            </button>
+                          </form>
+                          <form action="/emails/<%= item._id %>/delete" method="POST" class="inline-form"
+                            onsubmit="return confirm('Delete this email record from history?');">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                          </form>
+                        </td>
+                      </tr>
+                      <% }); %>
+                  </tbody>
+                </table>
+                <p class="no-match hidden" id="noMatchMessage">No matching emails found.</p>
+              </div>
+              <% } %>
+        </section>
+  </main>
+
+  <script src="/js/app.js"></script>
+</body>
+
+</html>

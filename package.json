@@ -1,0 +1,30 @@
+{
+  "name": "send-email-mvc",
+  "version": "1.0.0",
+  "description": "Single-page Node.js MVC email sender with MongoDB history and one-click resend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "mvc",
+    "mongodb",
+    "mongoose",
+    "nodemailer",
+    "email"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5",
+    "nodemailer": "^6.9.16"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}
