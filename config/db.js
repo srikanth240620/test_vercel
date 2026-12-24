@@ -6,7 +6,7 @@ if (!cached) {
 }
 
 const connectDB = async () => {
-  const mongoUri = process.env.MONGODB_URI;
+  const mongoUri = (process.env.MONGODB_URI || '').trim().replace(/^['"]|['"]$/g, '');
 
   if (!mongoUri) {
     throw new Error('Missing MONGODB_URI in environment variables.');
@@ -18,7 +18,9 @@ const connectDB = async () => {
 
   if (!cached.promise) {
     cached.promise = mongoose
-      .connect(mongoUri)
+      .connect(mongoUri, {
+        serverSelectionTimeoutMS: 10000,
+      })
       .then((mongooseInstance) => {
         console.log(`MongoDB connected: ${mongooseInstance.connection.host}`);
         return mongooseInstance;

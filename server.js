@@ -24,7 +24,10 @@ app.use(async (req, res, next) => {
     next();
   } catch (error) {
     console.error(`MongoDB connection error: ${error.message}`);
-    res.status(500).send('Database connection error.1222');
+    const safeHint = !process.env.MONGODB_URI
+      ? 'MONGODB_URI is not set in Vercel Environment Variables.'
+      : `Database connection error (${error.name}). Check Vercel Logs and MongoDB Atlas Network Access (0.0.0.0/0).`;
+    res.status(500).send(safeHint);
   }
 });
 
