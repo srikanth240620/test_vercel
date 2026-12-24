@@ -24,7 +24,7 @@ app.use(async (req, res, next) => {
     next();
   } catch (error) {
     console.error(`MongoDB connection error: ${error.message}`);
-    res.status(500).send('Database connection error.');
+    res.status(500).send('Database connection error.1222');
   }
 });
 
