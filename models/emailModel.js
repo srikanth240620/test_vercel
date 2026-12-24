@@ -8,19 +8,37 @@ const escapeHtml = (value) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
+const cleanEnv = (value = '') => {
+  const trimmed = value.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+};
+
 const createTransporter = () => {
-  const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
-  const port = Number(process.env.SMTP_PORT) || 465;
-  const secure = process.env.SMTP_SECURE
-    ? process.env.SMTP_SECURE.trim().toLowerCase() === 'true'
-    : port === 465;
-  const user = (process.env.SMTP_USER || '').trim();
-  const rawPass = (process.env.SMTP_PASS || '').trim();
+  const host = cleanEnv(process.env.SMTP_HOST) || 'smtp.gmail.com';
+  const port = Number(cleanEnv(process.env.SMTP_PORT)) || 465;
+  const secureEnv = cleanEnv(process.env.SMTP_SECURE);
+  const secure = secureEnv ? secureEnv.toLowerCase() === 'true' : port === 465;
+  const user = cleanEnv(process.env.SMTP_USER);
+  const rawPass = cleanEnv(process.env.SMTP_PASS);
   const pass = host.toLowerCase().includes('gmail.com') ? rawPass.replace(/\s+/g, '') : rawPass;
 
-  if (!user || !pass || user === 'your-email@gmail.com' || pass === 'your-app-password') {
+  const missingVars = [];
+  if (!user || user === 'your-email@gmail.com') missingVars.push('SMTP_USER');
+  if (!pass || pass === 'your-app-password') missingVars.push('SMTP_PASS');
+
+  if (missingVars.length > 0) {
+    const location = process.env.VERCEL
+      ? 'Vercel Project Settings -> Environment Variables (select Production) and redeploy'
+      : 'your .env file';
     const error = new Error(
-      'SMTP credentials are not configured. Set SMTP_USER and SMTP_PASS in your environment variables.'
+      `SMTP credentials are not configured (${missingVars.join(' and ')} missing or still set to placeholder values). Add them in ${location}.`
     );
     error.isConfigError = true;
     throw error;
@@ -42,7 +60,10 @@ const createTransporter = () => {
 
 const sendEmail = async ({ to, subject, message }) => {
   const transporter = createTransporter();
-  const from = (process.env.EMAIL_FROM || process.env.MAIL_FROM || process.env.SMTP_USER || '').trim();
+  const from =
+    cleanEnv(process.env.EMAIL_FROM) ||
+    cleanEnv(process.env.MAIL_FROM) ||
+    cleanEnv(process.env.SMTP_USER);
 
   return transporter.sendMail({
     from,
