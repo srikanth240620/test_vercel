@@ -20,7 +20,7 @@ const createTransporter = () => {
 
   if (!user || !pass || user === 'your-email@gmail.com' || pass === 'your-app-password') {
     const error = new Error(
-      'SMTP credentials are not configured. Update SMTP_USER and SMTP_PASS in your .env file.'
+      'SMTP credentials are not configured. Set SMTP_USER and SMTP_PASS in your environment variables.'
     );
     error.isConfigError = true;
     throw error;
@@ -30,6 +30,9 @@ const createTransporter = () => {
     host,
     port,
     secure,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: {
       user,
       pass,

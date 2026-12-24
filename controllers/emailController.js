@@ -44,7 +44,7 @@ const sendEmail = async (req, res) => {
         type: 'error',
         message: error.isConfigError
           ? error.message
-          : 'Failed to send email. Please check your SMTP settings in .env and try again.',
+          : 'Failed to send email. Please check your SMTP settings and try again.',
       },
       formData,
     });
