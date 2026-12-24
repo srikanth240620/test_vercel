@@ -1,11 +1,10 @@
 require('dotenv').config();
-
 const path = require('path');
 const express = require('express');
 const emailRoutes = require('./routes/emailRoutes');
 
 const app = express();
-const PORT = process.env.PORT || 4000;
+const PORT = Number(process.env.PORT) || 4002;
 
 // View engine setup (EJS)
 app.set('view engine', 'ejs');
@@ -16,18 +15,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Routes (MongoDB disabled — home page renders without a database)
+// Routes
 app.use('/', emailRoutes);
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).redirect('/');
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
 });
-
-if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
-  });
-}
-
-module.exports = app;

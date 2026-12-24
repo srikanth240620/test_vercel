@@ -1,97 +1,57 @@
-const { sendEmail, DEFAULT_ATTACHMENT_NAME } = require('../config/mailer');
+const emailModel = require('../models/emailModel');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const DEFAULT_SUBJECT = 'Application for Software Developer Position (PHP )';
-const DEFAULT_MESSAGE = `Dear Hiring Manager,
-
-I am writing to express my interest in the Software Developer PHP position at your company.
-
-I have over 4 years of experience in web development, specializing in PHP, Laravel, MySQL, REST APIs, JavaScript, jQuery, and Bootstrap.
-
-Currently, I am working as a Full-Stack Web Developer,I develop and maintain web applications, integrate third-party APIs, and work on fintech projects.
-
-I have attached my updated resume for your review. I would appreciate the opportunity to discuss how my skills and experience align with your requirements.
-
-Thank you for your time and consideration.
-
-Best regards,
-Srikanth`;
-
-const getDefaults = () => ({
-  subject: process.env.DEFAULT_EMAIL_SUBJECT || DEFAULT_SUBJECT,
-  message: (process.env.DEFAULT_EMAIL_MESSAGE || DEFAULT_MESSAGE).replace(/\\n/g, '\n'),
-  attachment: DEFAULT_ATTACHMENT_NAME,
-});
-
-const renderHomePage = async (req, res, { status = null, message = null, formData = {} } = {}) => {
-  // Database disabled: render home page with empty history
-  return res.render('index', {
-    emails: [],
-    recentEmails: [],
-    status,
-    message,
-    formData,
-    defaults: getDefaults(),
+const renderHomePage = (req, res) => {
+  res.render('index', {
+    status: null,
+    formData: { email: '', subject: '', message: '' },
   });
 };
 
-// GET / - Show home page without requiring MongoDB
-exports.getHome = async (req, res) => {
-  try {
-    const { status, msg } = req.query;
-    await renderHomePage(req, res, {
-      status: status || null,
-      message: msg || null,
+const sendEmail = async (req, res) => {
+  const email = (req.body.email || '').trim();
+  const subject = (req.body.subject || '').replace(/[\r\n]+/g, ' ').trim();
+  const message = (req.body.message || '').trim();
+  const formData = { email, subject, message };
+
+  if (!email || !subject || !message) {
+    return res.status(400).render('index', {
+      status: { type: 'error', message: 'Please fill in Email ID, Subject, and Message.' },
+      formData,
     });
-  } catch (error) {
-    console.error('Error loading home page:', error);
-    res.status(500).send('Failed to load email sender page.');
   }
-};
 
-// POST /send - Send email without saving to MongoDB
-exports.sendNewEmail = async (req, res) => {
-  const defaults = getDefaults();
-  const email = (req.body.email || '').trim().toLowerCase();
-  const subject = (req.body.subject || '').trim() || defaults.subject;
-  const message = (req.body.message || '').trim() || defaults.message;
-
-  if (!email || !EMAIL_REGEX.test(email)) {
-    return renderHomePage(req, res, {
-      status: 'error',
-      message: 'Please enter a valid email address.',
-      formData: { email, subject: req.body.subject || '', message: req.body.message || '' },
+  if (!EMAIL_REGEX.test(email)) {
+    return res.status(400).render('index', {
+      status: { type: 'error', message: 'Please enter a valid email address.' },
+      formData,
     });
   }
 
   try {
-    await sendEmail({ to: email, subject, text: message });
+    await emailModel.sendEmail({ to: email, subject, message });
 
-    return res.redirect(
-      `/?status=success&msg=${encodeURIComponent(`Email sent to ${email}.`)}`
-    );
+    return res.render('index', {
+      status: { type: 'success', message: `Email sent successfully to ${email}!` },
+      formData: { email: '', subject: '', message: '' },
+    });
   } catch (error) {
-    console.error('Send email failed:', error.message);
+    console.error('Failed to send email:', error.message);
 
-    return res.redirect(
-      `/?status=error&msg=${encodeURIComponent(
-        `Could not send email to ${email}: ${error.message}`
-      )}`
-    );
+    return res.status(500).render('index', {
+      status: {
+        type: 'error',
+        message: error.isConfigError
+          ? error.message
+          : 'Failed to send email. Please check your SMTP settings in .env and try again.',
+      },
+      formData,
+    });
   }
 };
 
-// POST /emails/:id/resend - Disabled while database is turned off
-exports.resendEmail = async (req, res) => {
-  return res.redirect(
-    `/?status=error&msg=${encodeURIComponent('Email history database is currently disabled.')}`
-  );
-};
-
-// POST /emails/:id/delete - Disabled while database is turned off
-exports.deleteEmail = async (req, res) => {
-  return res.redirect(
-    `/?status=error&msg=${encodeURIComponent('Email history database is currently disabled.')}`
-  );
+module.exports = {
+  renderHomePage,
+  sendEmail,
 };
